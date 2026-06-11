@@ -2,135 +2,123 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>DOOM</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
       background: #000;
-      width: 100vw;
-      height: 100vh;
       overflow: hidden;
       touch-action: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
     }
 
+    /* Canvas fills the full viewport */
     canvas#DoomGame {
-      display: block;
+      position: fixed;
+      top: 0; left: 0;
       width: 100%;
-      height: auto;
-      max-height: 60vh;
+      height: 100%;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
-      flex-shrink: 0;
+      display: block;
     }
 
-    /* ── Touch controls ─────────────────────────────────────────── */
+    /* ── Controls overlay — on top of canvas ─────────────────────── */
     #controls {
-      flex: 1;
+      position: fixed;
+      top: 0; left: 0;
       width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 20px 16px;
+      height: 100%;
+      pointer-events: none;          /* let taps fall through to canvas by default */
+      z-index: 10;
     }
 
-    /* D-Pad */
-    #dpad {
-      position: relative;
-      width: 120px;
-      height: 120px;
-    }
-
-    .dpad-btn {
+    /* ── Virtual joystick (left side) ────────────────────────────── */
+    #joystick-zone {
       position: absolute;
-      width: 40px;
-      height: 40px;
-      background: rgba(255,255,255,0.12);
-      border: 2px solid rgba(255,255,255,0.25);
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: rgba(255,255,255,0.7);
-      font-size: 18px;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
-      transition: background 0.05s, border-color 0.05s;
-    }
-    .dpad-btn.pressed {
-      background: rgba(249,115,22,0.55);
-      border-color: #f97316;
-      color: #fff;
+      left: 16px;
+      bottom: 16px;
+      width: 140px;
+      height: 140px;
+      pointer-events: all;
     }
 
-    #btn-up    { top: 0;    left: 40px; }
-    #btn-down  { bottom: 0; left: 40px; }
-    #btn-left  { top: 40px; left: 0;   }
-    #btn-right { top: 40px; right: 0;  }
-
-    /* Center nub */
-    #dpad::after {
-      content: '';
+    #joystick-base {
       position: absolute;
-      top: 40px; left: 40px;
-      width: 40px; height: 40px;
+      top: 0; left: 0;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
       background: rgba(255,255,255,0.06);
-      border-radius: 4px;
+      border: 2px solid rgba(255,255,255,0.18);
     }
 
-    /* Action buttons */
-    #actions {
+    #joystick-thumb {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(249,115,22,0.7);
+      border: 2.5px solid #f97316;
+      /* centered initially */
+      top: 43px;
+      left: 43px;
+      transition: none;
+      pointer-events: none;
+    }
+
+    /* ── Action buttons (right side) ─────────────────────────────── */
+    #action-panel {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
       align-items: center;
+      gap: 8px;
+      pointer-events: all;
     }
 
     .action-row {
       display: flex;
-      gap: 10px;
+      gap: 8px;
+      align-items: center;
     }
 
     .action-btn {
-      width: 56px;
-      height: 56px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 900;
       font-family: monospace;
       letter-spacing: 0.5px;
-      color: white;
+      color: rgba(255,255,255,0.85);
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
       border: 2px solid transparent;
       transition: transform 0.05s, opacity 0.05s;
+      cursor: pointer;
     }
     .action-btn.pressed {
-      transform: scale(0.92);
-      opacity: 0.85;
+      transform: scale(0.9);
+      opacity: 0.8;
     }
 
-    #btn-fire {
-      background: rgba(239,68,68,0.65);
-      border-color: #ef4444;
-      width: 62px;
-      height: 62px;
-    }
+    #btn-fire { background: rgba(239,68,68,0.6);  border-color: #ef4444; width: 60px; height: 60px; font-size: 11px; }
     #btn-use  { background: rgba(249,115,22,0.5); border-color: #f97316; }
-    #btn-run  { background: rgba(100,116,139,0.4); border-color: rgba(100,116,139,0.6); }
-    #btn-esc  { background: rgba(71,85,105,0.35); border-color: rgba(71,85,105,0.5); font-size: 10px; }
-    #btn-ent  { background: rgba(71,85,105,0.35); border-color: rgba(71,85,105,0.5); font-size: 10px; }
+    #btn-run  { background: rgba(100,116,139,0.35); border-color: rgba(100,116,139,0.55); }
+    #btn-esc  { background: rgba(71,85,105,0.3);  border-color: rgba(71,85,105,0.45); font-size: 9px; }
+    #btn-ent  { background: rgba(71,85,105,0.3);  border-color: rgba(71,85,105,0.45); font-size: 9px; }
 
-    /* Loading overlay */
+    /* ── Loading screen ───────────────────────────────────────────── */
     #loading {
       position: fixed;
       inset: 0;
@@ -143,7 +131,7 @@
     }
     #loading h1 {
       color: #f97316;
-      font-size: clamp(40px, 14vw, 64px);
+      font-size: clamp(40px, 14vw, 72px);
       font-family: monospace;
       font-weight: 900;
       letter-spacing: 10px;
@@ -157,24 +145,23 @@
     }
     @keyframes blink {
       0%, 100% { opacity: 1; }
-      50%       { opacity: 0.25; }
+      50%       { opacity: 0.2; }
     }
   </style>
 </head>
 <body>
   <canvas id="DoomGame" tabindex="0"></canvas>
 
+  <!-- Controls overlaid on top of the game canvas -->
   <div id="controls">
-    <!-- Left: D-pad -->
-    <div id="dpad">
-      <div class="dpad-btn" id="btn-up">▲</div>
-      <div class="dpad-btn" id="btn-left">◀</div>
-      <div class="dpad-btn" id="btn-right">▶</div>
-      <div class="dpad-btn" id="btn-down">▼</div>
+    <!-- Left: virtual joystick -->
+    <div id="joystick-zone">
+      <div id="joystick-base"></div>
+      <div id="joystick-thumb"></div>
     </div>
 
     <!-- Right: action buttons -->
-    <div id="actions">
+    <div id="action-panel">
       <div class="action-row">
         <div class="action-btn" id="btn-esc">ESC</div>
         <div class="action-btn" id="btn-ent">ENT</div>
@@ -201,7 +188,7 @@
       let imageData = null;
       let memory    = null;
 
-      // ── WASM imports ───────────────────────────────────────────
+      // ── WASM imports ─────────────────────────────────────────────
 
       function onGameInit(w, h) {
         canvas.width  = w;
@@ -244,14 +231,14 @@
         },
       };
 
-      // ── Load & run ─────────────────────────────────────────────
+      // ── Load & run ───────────────────────────────────────────────
 
       WebAssembly.instantiateStreaming(fetch('doom.wasm'), imports)
         .then(({ instance: inst }) => {
           const exp = inst.exports;
           memory = exp.memory;
 
-          // ── Keyboard input ──────────────────────────────────
+          // ── Keyboard input ────────────────────────────────────
           const KEY = new Map([
             ['ArrowLeft',  exp.KEY_LEFTARROW],
             ['ArrowRight', exp.KEY_RIGHTARROW],
@@ -284,17 +271,118 @@
             if (k !== null) { e.preventDefault(); exp.reportKeyUp(k); }
           });
 
-          // ── Touch controls ──────────────────────────────────
+          // ── Virtual joystick ──────────────────────────────────
+          const zone  = document.getElementById('joystick-zone');
+          const thumb = document.getElementById('joystick-thumb');
+
+          const JOY_R  = 70;    // base radius
+          const DEAD   = 0.20;  // dead-zone fraction
+          const THRESH = 0.50;  // diagonal split threshold
+
+          let joyActive = false;
+          let joyOriginX = 0, joyOriginY = 0;
+          let joyTouchId = null;
+
+          // Doom keys currently held by the joystick
+          const joyKeys = {
+            up:    false,
+            down:  false,
+            left:  false,
+            right: false,
+          };
+
+          function setJoyKey(dir, active) {
+            if (joyKeys[dir] === active) return;
+            joyKeys[dir] = active;
+            const k = dir === 'up'    ? exp.KEY_UPARROW
+                    : dir === 'down'  ? exp.KEY_DOWNARROW
+                    : dir === 'left'  ? exp.KEY_LEFTARROW
+                    :                   exp.KEY_RIGHTARROW;
+            if (active) exp.reportKeyDown(k);
+            else        exp.reportKeyUp(k);
+          }
+
+          function releaseAllJoy() {
+            ['up','down','left','right'].forEach(d => setJoyKey(d, false));
+          }
+
+          function moveThumb(cx, cy) {
+            // cx, cy relative to zone top-left
+            const dx = cx - JOY_R;
+            const dy = cy - JOY_R;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+            const clamped = Math.min(dist, JOY_R);
+            const angle = Math.atan2(dy, dx);
+            const nx = Math.cos(angle) * clamped;
+            const ny = Math.sin(angle) * clamped;
+
+            // Position thumb
+            thumb.style.left = (JOY_R + nx - 27) + 'px';
+            thumb.style.top  = (JOY_R + ny - 27) + 'px';
+
+            // Determine directional inputs
+            const ratio = dist / JOY_R;
+            if (ratio < DEAD) {
+              releaseAllJoy();
+              return;
+            }
+            const ax = Math.abs(nx / JOY_R);
+            const ay = Math.abs(ny / JOY_R);
+
+            setJoyKey('up',    ny < 0 && ay > THRESH);
+            setJoyKey('down',  ny > 0 && ay > THRESH);
+            setJoyKey('left',  nx < 0 && ax > THRESH);
+            setJoyKey('right', nx > 0 && ax > THRESH);
+          }
+
+          function zoneOffset(touch) {
+            const rect = zone.getBoundingClientRect();
+            return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+          }
+
+          zone.addEventListener('touchstart', e => {
+            e.preventDefault();
+            if (joyActive) return;
+            const t = e.changedTouches[0];
+            joyTouchId = t.identifier;
+            joyActive = true;
+            const { x, y } = zoneOffset(t);
+            moveThumb(x, y);
+          }, { passive: false });
+
+          zone.addEventListener('touchmove', e => {
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+              if (t.identifier === joyTouchId) {
+                const { x, y } = zoneOffset(t);
+                moveThumb(x, y);
+              }
+            }
+          }, { passive: false });
+
+          function endJoy(e) {
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+              if (t.identifier === joyTouchId) {
+                joyActive = false;
+                joyTouchId = null;
+                // Reset thumb to center
+                thumb.style.left = '43px';
+                thumb.style.top  = '43px';
+                releaseAllJoy();
+              }
+            }
+          }
+          zone.addEventListener('touchend',    endJoy, { passive: false });
+          zone.addEventListener('touchcancel', endJoy, { passive: false });
+
+          // ── Action buttons ────────────────────────────────────
           const binds = [
-            { id: 'btn-up',    key: exp.KEY_UPARROW   },
-            { id: 'btn-down',  key: exp.KEY_DOWNARROW  },
-            { id: 'btn-left',  key: exp.KEY_LEFTARROW  },
-            { id: 'btn-right', key: exp.KEY_RIGHTARROW },
-            { id: 'btn-fire',  key: exp.KEY_FIRE       },
-            { id: 'btn-use',   key: exp.KEY_USE        },
-            { id: 'btn-run',   key: exp.KEY_SHIFT      },
-            { id: 'btn-esc',   key: exp.KEY_ESCAPE     },
-            { id: 'btn-ent',   key: exp.KEY_ENTER      },
+            { id: 'btn-fire', key: exp.KEY_FIRE   },
+            { id: 'btn-use',  key: exp.KEY_USE    },
+            { id: 'btn-run',  key: exp.KEY_SHIFT  },
+            { id: 'btn-esc',  key: exp.KEY_ESCAPE },
+            { id: 'btn-ent',  key: exp.KEY_ENTER  },
           ];
 
           binds.forEach(({ id, key }) => {
@@ -316,7 +404,7 @@
             });
           });
 
-          // ── Start ────────────────────────────────────────────
+          // ── Start ─────────────────────────────────────────────
           exp.initGame();
           setInterval(exp.tickGame, 1000 / 35);
         })
